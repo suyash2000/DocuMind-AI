@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "app-logo",
+      "description": "Abstract intelligent mind icon",
+      "imageUrl": "https://picsum.photos/seed/documind/200/200",
+      "imageHint": "artificial intelligence"
+    },
+    {
+      "id": "hero-bg",
+      "description": "Abstract digital connection lines",
+      "imageUrl": "https://picsum.photos/seed/docu-bg/1200/800",
+      "imageHint": "digital background"
+    }
+  ]
+}
