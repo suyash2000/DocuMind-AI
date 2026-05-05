@@ -52,7 +52,7 @@ const docQAContextualAnswerFlow = ai.defineFlow(
   },
   async (input) => {
     let attempts = 0;
-    const maxAttempts = 3;
+    const maxAttempts = 5;
     let lastError: any;
 
     while (attempts < maxAttempts) {
@@ -65,16 +65,18 @@ const docQAContextualAnswerFlow = ai.defineFlow(
         attempts++;
         
         // Identify transient errors that should be retried
-        const errorMsg = error.message || '';
+        const errorMsg = String(error?.message || error?.details || error || '').toUpperCase();
         const isTransient = 
           errorMsg.includes('503') || 
           errorMsg.includes('UNAVAILABLE') || 
-          errorMsg.includes('high demand') ||
-          errorMsg.includes('rate limit') ||
-          errorMsg.includes('429');
+          errorMsg.includes('HIGH DEMAND') ||
+          errorMsg.includes('RATE LIMIT') ||
+          errorMsg.includes('429') ||
+          errorMsg.includes('DEADLINE_EXCEEDED') ||
+          errorMsg.includes('TIMEOUT');
 
         if (isTransient && attempts < maxAttempts) {
-          // Exponential backoff: 2s, 4s, 8s...
+          // Exponential backoff: 2s, 4s, 8s, 16s...
           const delay = Math.pow(2, attempts) * 1000;
           await new Promise(resolve => setTimeout(resolve, delay));
           continue;
