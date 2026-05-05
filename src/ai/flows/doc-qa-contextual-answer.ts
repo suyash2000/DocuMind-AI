@@ -51,7 +51,39 @@ const docQAContextualAnswerFlow = ai.defineFlow(
     outputSchema: DocQAContextualAnswerOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
-    return output!;
+    let attempts = 0;
+    const maxAttempts = 3;
+    let lastError: any;
+
+    while (attempts < maxAttempts) {
+      try {
+        const { output } = await prompt(input);
+        if (!output) throw new Error('Model produced no output');
+        return output;
+      } catch (error: any) {
+        lastError = error;
+        attempts++;
+        
+        // Identify transient errors that should be retried
+        const errorMsg = error.message || '';
+        const isTransient = 
+          errorMsg.includes('503') || 
+          errorMsg.includes('UNAVAILABLE') || 
+          errorMsg.includes('high demand') ||
+          errorMsg.includes('rate limit') ||
+          errorMsg.includes('429');
+
+        if (isTransient && attempts < maxAttempts) {
+          // Exponential backoff: 2s, 4s, 8s...
+          const delay = Math.pow(2, attempts) * 1000;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        
+        // If not transient or no more attempts, rethrow the error
+        throw error;
+      }
+    }
+    throw lastError || new Error('Failed to get answer after multiple attempts');
   }
 );
